@@ -4,6 +4,8 @@ export class Chip8 {
   pc = 0x200;
   I = 0;
   display: number[][] = [];
+  stack = new Uint16Array(16);
+  sp = 0;
 
   constructor() {
     // 화면 초기화
@@ -88,6 +90,40 @@ export class Chip8 {
               this.display[row][col] = 0;
             }
           }
+        } else if (opcode === 0x00ee) {
+          // 0x00EE: 서브루틴에서 리턴
+          this.sp--; // 스택 포인터 감소
+          this.pc = this.stack[this.sp]; // 저장된 주소로 돌아가기
+        }
+        break;
+      }
+
+      case 0x1000: {
+        // 0x1NNN: 점프
+        this.pc = nnn;
+        break;
+      }
+
+      case 0x2000: {
+        // 0x2NNN: 서브루틴 호출
+        this.stack[this.sp] = this.pc; // 현재 PC 저장
+        this.sp++; // 스택 포인터 증가
+        this.pc = nnn; // 서브루틴으로 점프
+        break;
+      }
+
+      case 0x3000: {
+        // 0x3XNN: VX == NN이면 다음 명령어 스킵
+        if (this.V[x] === nn) {
+          this.pc += 2; // 추가로 2 증가 (스킵)
+        }
+        break;
+      }
+
+      case 0x4000: {
+        // 0x4XNN: VX != NN이면 다음 명령어 스킵
+        if (this.V[x] !== nn) {
+          this.pc += 2; // 추가로 2 증가 (스킵)
         }
         break;
       }
@@ -101,6 +137,33 @@ export class Chip8 {
       case 0x7000: {
         // 0x7XNN: VX에 NN을 더하기
         this.V[x] += nn;
+        break;
+      }
+
+      case 0x8000: {
+        // 0x8XY_: 산술/논리 연산
+        const y = (opcode & 0x00f0) >> 4;
+        const lastDigit = opcode & 0x000f;
+
+        switch (lastDigit) {
+          case 0x0: {
+            // 0x8XY0: VX = VY
+            this.V[x] = this.V[y];
+            break;
+          }
+
+          case 0x4: {
+            // 0x8XY4: VX += VY (캐리 플래그)
+            const sum = this.V[x] + this.V[y];
+
+            // 캐리 플래그: 255를 넘으면 1, 아니면 0
+            this.V[0xf] = sum > 255 ? 1 : 0;
+
+            // 결과는 하위 8비트만 (0~255)
+            this.V[x] = sum & 0xff;
+            break;
+          }
+        }
         break;
       }
 
@@ -137,12 +200,6 @@ export class Chip8 {
             }
           }
         }
-        break;
-      }
-
-      case 0x1000: {
-        // 0x1NNN: 점프
-        this.pc = nnn;
         break;
       }
     }

@@ -206,6 +206,39 @@ export class Chip8 {
             this.V[x] = (this.V[x] - this.V[y]) & 0xff;
             break;
           }
+
+          case 0x6: {
+            // 0x8XY6: VX >>= 1 (오른쪽 시프트)
+            // VF = 시프트되기 전 최하위 비트
+            this.V[0xf] = this.V[x] & 0x1; // 최하위 비트
+            this.V[x] >>= 1;
+            break;
+          }
+
+          case 0x7: {
+            // 0x8XY7: VX = VY - VX (역 뺄셈)
+            // VF = VY >= VX ? 1 : 0
+            this.V[0xf] = this.V[y] >= this.V[x] ? 1 : 0;
+            this.V[x] = (this.V[y] - this.V[x]) & 0xff;
+            break;
+          }
+
+          case 0xe: {
+            // 0x8XYE: VX <<= 1 (왼쪽 시프트)
+            // VF = 시프트되기 전 최상위 비트
+            this.V[0xf] = (this.V[x] & 0x80) >> 7; // 최상위 비트
+            this.V[x] = (this.V[x] << 1) & 0xff;
+            break;
+          }
+        }
+        break;
+      }
+
+      case 0x9000: {
+        // 0x9XY0: VX != VY이면 다음 명령어 스킵
+        const y = (opcode & 0x00f0) >> 4;
+        if (this.V[x] !== this.V[y]) {
+          this.pc += 2;
         }
         break;
       }

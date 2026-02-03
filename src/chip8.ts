@@ -7,6 +7,8 @@ export class Chip8 {
   stack = new Uint16Array(16);
   sp = 0;
 
+  keys = new Uint8Array(16);
+
   constructor() {
     // 화면 초기화
     for (let y = 0; y < 32; y++) {
@@ -198,6 +200,50 @@ export class Chip8 {
 
               this.display[py][px] ^= 1;
             }
+          }
+        }
+        break;
+      }
+
+      case 0xf000: {
+        // 0xFX__: 특수 연산
+        const lastByte = opcode & 0x00ff;
+
+        switch (lastByte) {
+          case 0x1e: {
+            // 0xFX1E: I += VX, I 레지스터에 VX 값을 더합니다.
+            this.I += this.V[x];
+            break;
+          }
+
+          case 0x29: {
+            // 0xFX29: I = VX의 폰트 주소
+            this.I = this.V[x] * 5;
+            break;
+          }
+        }
+        break;
+      }
+
+      case 0xe000: {
+        // 0xEX__: 키보드
+        const lastByte = opcode & 0x00ff;
+
+        switch (lastByte) {
+          case 0x9e: {
+            // 0xEX9E: VX 키가 눌렸으면 스킵
+            if (this.keys[this.V[x]] === 1) {
+              this.pc += 2;
+            }
+            break;
+          }
+
+          case 0xa1: {
+            // 0xEXA1: VX 키가 안 눌렸으면 스킵
+            if (this.keys[this.V[x]] === 0) {
+              this.pc += 2;
+            }
+            break;
           }
         }
         break;

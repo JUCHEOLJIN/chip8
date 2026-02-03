@@ -62,3 +62,39 @@ document.getElementById("stop")!.addEventListener("click", () => {
   running = false;
   clearInterval(timer);
 });
+
+// 키보드 매핑
+const keyMap: { [key: string]: number } = {
+  "1": 0x1,
+  "2": 0x2,
+  "3": 0x3,
+  "4": 0xc,
+  q: 0x4,
+  w: 0x5,
+  e: 0x6,
+  r: 0xd,
+  a: 0x7,
+  s: 0x8,
+  d: 0x9,
+  f: 0xe,
+  z: 0xa,
+  x: 0x0,
+  c: 0xb,
+  v: 0xf,
+};
+
+// 키 눌림
+document.addEventListener("keydown", (e) => {
+  const key = keyMap[e.key.toLowerCase()];
+  if (key !== undefined) {
+    chip8.keys[key] = 1;
+  }
+});
+
+// 키 뗌
+document.addEventListener("keyup", (e) => {
+  const key = keyMap[e.key.toLowerCase()];
+  if (key !== undefined) {
+    chip8.keys[key] = 0;
+  }
+});

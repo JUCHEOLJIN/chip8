@@ -166,6 +166,27 @@ export class Chip8 {
             break;
           }
 
+          case 0x1: {
+            // 0x8XY1: VX |= VY (OR)
+            this.V[x] |= this.V[y];
+            console.log(`V${x} |= V${y} (${this.V[x]})`);
+            break;
+          }
+
+          case 0x2: {
+            // 0x8XY2: VX &= VY (AND)
+            this.V[x] &= this.V[y];
+            console.log(`V${x} &= V${y} (${this.V[x]})`);
+            break;
+          }
+
+          case 0x3: {
+            // 0x8XY3: VX ^= VY (XOR)
+            this.V[x] ^= this.V[y];
+            console.log(`V${x} ^= V${y} (${this.V[x]})`);
+            break;
+          }
+
           case 0x4: {
             // 0x8XY4: VX += VY (캐리 플래그)
             const sum = this.V[x] + this.V[y];

@@ -9,6 +9,9 @@ export class Chip8 {
 
   keys = new Uint8Array(16);
 
+  delayTimer = 0;
+  soundTimer = 0;
+
   constructor() {
     // 화면 초기화
     for (let y = 0; y < 32; y++) {
@@ -67,6 +70,7 @@ export class Chip8 {
   cycle() {
     // 1. 명령어 읽기 (2바이트를 합쳐서 하나로)
     const opcode = (this.memory[this.pc] << 8) | this.memory[this.pc + 1];
+    console.log("읽은 명령어:", opcode.toString(16));
 
     // 2. PC 이동 (다음 명령어로)
     this.pc += 2;
@@ -232,6 +236,24 @@ export class Chip8 {
         const lastByte = opcode & 0x00ff;
 
         switch (lastByte) {
+          case 0x07: {
+            // 0xFX07: VX = delay timer
+            this.V[x] = this.delayTimer;
+            break;
+          }
+
+          case 0x15: {
+            // 0xFX15: delay timer = VX
+            this.delayTimer = this.V[x];
+            break;
+          }
+
+          case 0x18: {
+            // 0xFX18: sound timer = VX
+            this.soundTimer = this.V[x];
+            break;
+          }
+
           case 0x1e: {
             // 0xFX1E: I += VX, I 레지스터에 VX 값을 더합니다.
             this.I += this.V[x];
@@ -270,6 +292,15 @@ export class Chip8 {
         }
         break;
       }
+    }
+  }
+
+  updateTimers() {
+    if (this.delayTimer > 0) {
+      this.delayTimer--;
+    }
+    if (this.soundTimer > 0) {
+      this.soundTimer--;
     }
   }
 }

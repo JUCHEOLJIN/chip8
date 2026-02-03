@@ -3,7 +3,7 @@ import { Chip8 } from "./chip8";
 const chip8 = new Chip8();
 
 document.body.innerHTML = `
-    <input type="file" id="rom" accept=".ch8" />
+    <input type="file" id="rom" accept=".ch8,.rom" />
     <br><br>
     <canvas id="screen" width="640" height="320"></canvas>
     <br>
@@ -33,7 +33,6 @@ document.getElementById("rom")!.addEventListener("change", async (e) => {
   const buffer = await file.arrayBuffer();
   const rom = new Uint8Array(buffer);
   chip8.loadROM(rom);
-  console.log("ROM 로드 완료!", rom.length, "바이트");
 });
 
 // 한 단계 실행
@@ -88,6 +87,7 @@ document.addEventListener("keydown", (e) => {
   const key = keyMap[e.key.toLowerCase()];
   if (key !== undefined) {
     chip8.keys[key] = 1;
+    console.log(`🔵 키 ${key} 눌림 (${e.key})`); // 🔵 추가
   }
 });
 
@@ -96,5 +96,10 @@ document.addEventListener("keyup", (e) => {
   const key = keyMap[e.key.toLowerCase()];
   if (key !== undefined) {
     chip8.keys[key] = 0;
+    console.log(`🔴 키 ${key} 뗌 (${e.key})`); // 🔴 추가
   }
 });
+
+setInterval(() => {
+  chip8.updateTimers();
+}, 1000 / 60); // 16.67ms마다 (60Hz)

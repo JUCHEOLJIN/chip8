@@ -1,0 +1,150 @@
+export class Chip8 {
+  memory = new Uint8Array(4096);
+  V = new Uint8Array(16);
+  pc = 0x200;
+  I = 0;
+  display: number[][] = [];
+
+  constructor() {
+    // 화면 초기화
+    for (let y = 0; y < 32; y++) {
+      this.display[y] = [];
+      for (let x = 0; x < 64; x++) {
+        this.display[y][x] = 0;
+      }
+    }
+
+    // 폰트 로드 (숫자 0~F 모양)
+
+    this.loadFont();
+
+    console.log("CHIP-8 준비 완료!");
+  }
+
+  loadFont() {
+    const font = [
+      // 0
+      0xf0, 0x90, 0x90, 0x90, 0xf0,
+      // 1
+      0x20, 0x60, 0x20, 0x20, 0x70,
+      // 2
+      0xf0, 0x10, 0xf0, 0x80, 0xf0,
+      // 3
+      0xf0, 0x10, 0xf0, 0x10, 0xf0,
+      // 4
+      0x90, 0x90, 0xf0, 0x10, 0x10,
+      // 5
+      0xf0, 0x80, 0xf0, 0x10, 0xf0,
+      // 6
+      0xf0, 0x80, 0xf0, 0x90, 0xf0,
+      // 7
+      0xf0, 0x10, 0x20, 0x40, 0x40,
+      // 8
+      0xf0, 0x90, 0xf0, 0x90, 0xf0,
+      // 9
+      0xf0, 0x90, 0xf0, 0x10, 0xf0,
+    ];
+
+    for (let i = 0; i < font.length; i++) {
+      this.memory[i] = font[i];
+    }
+  }
+
+  loadROM(rom: Uint8Array) {
+    // 0x200부터 ROM 데이터 복사
+    for (let i = 0; i < rom.length; i++) {
+      this.memory[0x200 + i] = rom[i];
+    }
+    // PC 초기화
+    this.pc = 0x200;
+  }
+
+  // 한 사이클 실행
+  cycle() {
+    // 1. 명령어 읽기 (2바이트를 합쳐서 하나로)
+    const opcode = (this.memory[this.pc] << 8) | this.memory[this.pc + 1];
+    console.log("읽은 명령어:", opcode.toString(16));
+
+    // 2. PC 이동 (다음 명령어로)
+    this.pc += 2;
+
+    // 3. 실행
+    this.execute(opcode);
+  }
+
+  execute(opcode: number) {
+    // 맨 앞 숫자로 종류 구분
+    const firstDigit = opcode & 0xf000;
+    const x = (opcode & 0x0f00) >> 8;
+    const nn = opcode & 0x00ff;
+    const nnn = opcode & 0x0fff;
+
+    switch (firstDigit) {
+      case 0x0000: {
+        if (opcode === 0x00e0) {
+          // 화면 전체를 0으로
+          for (let row = 0; row < 32; row++) {
+            for (let col = 0; col < 64; col++) {
+              this.display[row][col] = 0;
+            }
+          }
+        }
+        break;
+      }
+
+      case 0x6000: {
+        // 0x6XNN: VX에 NN을 넣어라
+        this.V[x] = nn;
+        break;
+      }
+
+      case 0x7000: {
+        // 0x7XNN: VX에 NN을 더하기
+        this.V[x] += nn;
+        break;
+      }
+
+      case 0xa000: {
+        // 0xANNN: I에 NNN을 넣어라
+        this.I = nnn;
+        console.log(`I = ${nnn.toString(16)}`);
+        break;
+      }
+
+      case 0xd000: {
+        // 0xDXYN: (VX, VY) 위치에 높이 N 스프라이트 그리기
+        const vx = this.V[x];
+        const vy = this.V[(opcode & 0x00f0) >> 4];
+        const height = opcode & 0x000f;
+
+        this.V[0xf] = 0;
+
+        for (let row = 0; row < height; row++) {
+          const spriteByte = this.memory[this.I + row];
+
+          for (let col = 0; col < 8; col++) {
+            const bit = (spriteByte >> (7 - col)) & 1;
+
+            if (bit === 1) {
+              const px = (vx + col) % 64;
+              const py = (vy + row) % 32;
+
+              if (this.display[py][px] === 1) {
+                this.V[0xf] = 1;
+              }
+
+              this.display[py][px] ^= 1;
+            }
+          }
+        }
+        break;
+      }
+
+      case 0x1000: {
+        // 0x1NNN: 점프
+        this.pc = nnn;
+        break;
+      }
+    }
+  }
+}

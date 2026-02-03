@@ -67,7 +67,6 @@ export class Chip8 {
   cycle() {
     // 1. 명령어 읽기 (2바이트를 합쳐서 하나로)
     const opcode = (this.memory[this.pc] << 8) | this.memory[this.pc + 1];
-    console.log("읽은 명령어:", opcode.toString(16));
 
     // 2. PC 이동 (다음 명령어로)
     this.pc += 2;
@@ -130,6 +129,15 @@ export class Chip8 {
         break;
       }
 
+      case 0x5000: {
+        // 0x5XY0: VX == VY이면 스킵
+        const y = (opcode & 0x00f0) >> 4;
+        if (this.V[x] === this.V[y]) {
+          this.pc += 2;
+        }
+        break;
+      }
+
       case 0x6000: {
         // 0x6XNN: VX에 NN을 넣어라
         this.V[x] = nn;
@@ -165,6 +173,14 @@ export class Chip8 {
             this.V[x] = sum & 0xff;
             break;
           }
+
+          case 0x5: {
+            // 0x8XY5: VX -= VY (보로우 플래그)
+            // VF = VX >= VY ? 1 : 0
+            this.V[0xf] = this.V[x] >= this.V[y] ? 1 : 0;
+            this.V[x] = (this.V[x] - this.V[y]) & 0xff;
+            break;
+          }
         }
         break;
       }
@@ -172,7 +188,13 @@ export class Chip8 {
       case 0xa000: {
         // 0xANNN: I에 NNN을 넣어라
         this.I = nnn;
-        console.log(`I = ${nnn.toString(16)}`);
+        break;
+      }
+
+      case 0xc000: {
+        // 0xCXNN: VX = random & NN
+        const random = Math.floor(Math.random() * 256);
+        this.V[x] = random & nn;
         break;
       }
 

@@ -302,6 +302,26 @@ export class Chip8 {
             break;
           }
 
+          case 0x0a: {
+            // 0xFX0A: 키 입력 대기
+            let keyPressed = false;
+
+            // 모든 키 확인
+            for (let i = 0; i < 16; i++) {
+              if (this.keys[i] === 1) {
+                this.V[x] = i;
+                keyPressed = true;
+                break;
+              }
+            }
+
+            // 키가 안 눌렸으면 이 명령어 다시 실행
+            if (!keyPressed) {
+              this.pc -= 2;
+            }
+            break;
+          }
+
           case 0x15: {
             // 0xFX15: delay timer = VX
             this.delayTimer = this.V[x];

@@ -249,6 +249,12 @@ export class Chip8 {
         break;
       }
 
+      case 0xb000: {
+        // 0xBNNN: PC = V0 + NNN (동적 점프)
+        this.pc = this.V[0] + nnn;
+        break;
+      }
+
       case 0xc000: {
         // 0xCXNN: VX = random & NN
         const random = Math.floor(Math.random() * 256);
@@ -317,6 +323,37 @@ export class Chip8 {
           case 0x29: {
             // 0xFX29: I = VX의 폰트 주소
             this.I = this.V[x] * 5;
+            break;
+          }
+
+          case 0x33: {
+            // 0xFX33: BCD 변환
+            const value = this.V[x];
+
+            // 백의 자리
+            this.memory[this.I] = Math.floor(value / 100);
+
+            // 십의 자리
+            this.memory[this.I + 1] = Math.floor(value / 10) % 10;
+
+            // 일의 자리
+            this.memory[this.I + 2] = value % 10;
+            break;
+          }
+
+          case 0x55: {
+            // 0xFX55: V0~VX를 memory[I]부터 저장
+            for (let i = 0; i <= x; i++) {
+              this.memory[this.I + i] = this.V[i];
+            }
+            break;
+          }
+
+          case 0x65: {
+            // 0xFX65: memory[I]부터 V0~VX로 로드
+            for (let i = 0; i <= x; i++) {
+              this.V[i] = this.memory[this.I + i];
+            }
             break;
           }
         }
